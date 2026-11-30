@@ -122,13 +122,13 @@ panel_r11_14 <- filter(panel, round <= 14)
 
 All 10 loneliness, isolation and cognition variables are present in every round's SP file. Counts below are from the files as downloaded.
 
-| Round | Release | SP rows | Interviewed | Valid loneliness | Valid immediate recall |
-|---|---|---|---|---|---|
-| 11 | Final V3 | 3,817 | 3,085 | 3,132 | 3,153 |
-| 12 | Final V4 | 6,327 | 5,512 | 5,622 | 5,666 |
-| 13 | Final V3 | 8,597 | 7,519 | 7,575 | 7,647 |
-| 14 | Final V2 | 7,655 | 6,488 | 6,581 | 6,656 |
-| 15 | **Beta** | 6,744 | 5,782 | 5,876 | 5,939 |
+| Round | Release  | SP rows | Interviewed | Valid loneliness | Valid immediate recall |
+|------------|------------|------------|------------|------------|------------|
+| 11    | Final V3 | 3,817   | 3,085       | 3,132            | 3,153                  |
+| 12    | Final V4 | 6,327   | 5,512       | 5,622            | 5,666                  |
+| 13    | Final V3 | 8,597   | 7,519       | 7,575            | 7,647                  |
+| 14    | Final V2 | 7,655   | 6,488       | 6,581            | 6,656                  |
+| 15    | **Beta** | 6,744   | 5,782       | 5,876            | 5,939                  |
 
 - Persons present in the SP file in all of R11–14: 2,656; in all of R11–15: 2,329 (present, not necessarily interviewed — the analytic sample will be smaller).
 - The probable-dementia classification is **not** in the SP files; it requires the separate NHATS dementia classification file (not yet downloaded).
@@ -161,7 +161,11 @@ All 10 loneliness, isolation and cognition variables are present in every round'
 
 **Principle.** Choose each term by its causal role (confounder, mediator, or outcome), decided *before* looking at results — not by whether it improves fit. Covariate blocks are entered in a pre-specified order to show how the estimate changes; terms are never dropped after the fact.
 
-**Two senses of "hierarchical."** (1) *Multilevel*: Rounds 11–14 are repeated measures nested within persons, so a mixed model reflects the data structure. (2) *Blocked entry*: acceptable only when the blocks are theory-driven and declared in advance.
+**Two senses of "hierarchical."**
+
+\(1\) *Multilevel*: Rounds 11–14 are repeated measures nested within persons, so a mixed model reflects the data structure.
+
+\(2\) *Blocked entry*: acceptable only when the blocks are theory-driven and declared in advance.
 
 ### Primary model
 
@@ -183,9 +187,9 @@ Linear mixed model, outcome = word recall (immediate, then delayed), random inte
 
 Dementia is on the causal pathway (isolation → decline → dementia), so it is **not** entered as a covariate. Plan:
 
-1. **Primary:** exclude probable dementia at the first included round ("decline among people without dementia"). Confirm the classification variable in the codebook. Because the classification includes a memory domain, flag possible circularity with the recall outcome and run a sensitivity analysis.
-2. **Separate aim:** incident dementia as a time-to-event outcome (discrete-time or Cox).
-3. **Effect modification:** compare with/without dementia or test an interaction rather than adjusting.
+1.  **Primary:** exclude probable dementia at the first included round ("decline among people without dementia"). Confirm the classification variable in the codebook. Because the classification includes a memory domain, flag possible circularity with the recall outcome and run a sensitivity analysis.
+2.  **Separate aim:** incident dementia as a time-to-event outcome (discrete-time or Cox).
+3.  **Effect modification:** compare with/without dementia or test an interaction rather than adjusting.
 
 ### Other issues
 
