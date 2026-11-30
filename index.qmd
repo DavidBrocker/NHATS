@@ -109,14 +109,31 @@ Delayed-recall prompt (`cg14dwrddlyrc`), from the 10-word list task:
 #| message: false
 #| warning: false
 
-library(haven)
 library(tidyverse)
 
-# Round 14 SP file (primary); add R11–R13 SP files for the longitudinal panel
-sp <- read_sas(
-  "NHATS_R14_Final_Release_SAS_V2/NHATS_Round_14_SP_File_V2.sas7bdat"
-)
+# Builds `panel`: one row per person-round, Rounds 11-15 (see load_rounds.R).
+# R15 is a BETA release and is excluded from the primary window (R11-14)
+# pending collaborator input -- filter with `round <= 14`.
+source("load_rounds.R")
+panel_r11_14 <- filter(panel, round <= 14)
 ```
+
+### Data audit (SP files, Rounds 11–15)
+
+All 10 loneliness, isolation and cognition variables are present in every round's SP file. Counts below are from the files as downloaded.
+
+| Round | Release | SP rows | Interviewed | Valid loneliness | Valid immediate recall |
+|---|---|---|---|---|---|
+| 11 | Final V3 | 3,817 | 3,085 | 3,132 | 3,153 |
+| 12 | Final V4 | 6,327 | 5,512 | 5,622 | 5,666 |
+| 13 | Final V3 | 8,597 | 7,519 | 7,575 | 7,647 |
+| 14 | Final V2 | 7,655 | 6,488 | 6,581 | 6,656 |
+| 15 | **Beta** | 6,744 | 5,782 | 5,876 | 5,939 |
+
+- Persons present in the SP file in all of R11–14: 2,656; in all of R11–15: 2,329 (present, not necessarily interviewed — the analytic sample will be smaller).
+- The probable-dementia classification is **not** in the SP files; it requires the separate NHATS dementia classification file (not yet downloaded).
+
+> **Open question for collaborators:** include Round 15? It is a *beta* release (values may change in the final), but would add a fifth wave. Current default: primary analysis on R11–14, with R15 as a sensitivity/extension once finalized.
 
 ```{r}
 #| label: construct-loneliness
@@ -195,8 +212,9 @@ library(lme4)
 
 - [ ] Reconcile the composite range (see TODO) and confirm `fl14noonetalk`
 - [ ] Decide primary vs. sensitivity measure (continuous 0–4 vs. ≥ 2; Pohl 0–6)
-- [ ] Harmonize variable names across Rounds 11–14 for the panel
-- [ ] Find the dementia classification variable in the codebook and fix the exclusion rule
+- [ ] Decide with collaborators whether to include Round 15 (beta)
+- [ ] Harmonize variable names across Rounds 11–14 for the panel (initial panel in `load_rounds.R`)
+- [ ] Download the NHATS dementia classification file (not in the SP files) and fix the exclusion rule
 - [ ] Build the long person-round panel with lagged and within/between exposure terms
 - [ ] Decide weighting and missing-data approach
 

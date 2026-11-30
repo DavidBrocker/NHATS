@@ -12,6 +12,8 @@
 
 # Restricted NHATS data (large; governed by data use agreement) and copyrighted PDFs
 /NHATS_R14_Final_Release_SAS_V2/
+/NHATS Rounds/
+/drive-download-*/
 /articles/
 
 # Rendered site (published to gh-pages branch via `quarto publish`)
