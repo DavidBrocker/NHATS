@@ -123,7 +123,7 @@ panel_r11_14 <- filter(panel, round <= 14)
 All 10 loneliness, isolation and cognition variables are present in every round's SP file. Counts below are from the files as downloaded.
 
 | Round | Release  | SP rows | Interviewed | Valid loneliness | Valid immediate recall |
-|------------|------------|------------|------------|------------|------------|
+|------------|------------|------------|------------|------------|---------------|
 | 11    | Final V3 | 3,817   | 3,085       | 3,132            | 3,153                  |
 | 12    | Final V4 | 6,327   | 5,512       | 5,622            | 5,666                  |
 | 13    | Final V3 | 8,597   | 7,519       | 7,575            | 7,647                  |
@@ -139,22 +139,29 @@ All 10 loneliness, isolation and cognition variables are present in every round'
 #| label: construct-loneliness
 #| eval: false
 
-# Scaffold — recode missing (-9/-8/-7/-1) to NA; lonely = codes 1-2 (He et al.)
+# Implemented in build_constructs.R (missing codes -> NA in load_rounds.R).
+# lonely_bin  = 1 if wb*offelche5 is 1-2 (every day / most days), NA stays NA
+# lonely_freq = 6 - code (1 = never ... 5 = every day)
 ```
 
 ```{r}
 #| label: construct-social-isolation
 #| eval: false
 
-# Scaffold — four-domain composite (Cudjoe 2020 / He et al. 2026).
-# See datapeak.R for the working exploration of each domain.
+# Implemented in build_constructs.R: lives_alone, no_confidant, restricted
+# (>= 2 of 4 activities not performed), iso_score (0-3), iso_flag (>= 2).
+# Missing domains propagate to NA (datapeak.R coded them as 0).
+# Still open: the 0-4 vs 0-3 range question above.
 ```
 
 ```{r}
 #| label: construct-cognition
 #| eval: false
 
-# Scaffold — cg14dwrdimmrc + cg14dwrddlyrc; define decline across rounds
+# wordimm / worddly (0-10) in `panel`; proxy/refused (-2/-3/-7) are NA.
+# Decline = slope of `time` (rounds since R11) in the mixed models; see
+# data_analysis.qmd. Lagged exposures and between/within terms
+# (*_lag, *_between, *_within_lag) are built in build_constructs.R.
 ```
 
 ## Modeling strategy
@@ -205,11 +212,15 @@ library(lme4)
 
 # Long panel: one row per person-round (R11-14), with lagged exposures
 # and person-mean / within-person deviation terms.
-# m1 <- lmer(recall ~ time + iso_between + iso_within_lag + (time | spid), data = panel)
-# m2 <- update(m1, . ~ . - iso_between - iso_within_lag + lone_between + lone_within_lag)
-# m3 <- update(m1, . ~ . + lone_between + lone_within_lag)
-# m4 <- update(m3, . ~ . + age + sex + race + educ)
-# m5 <- update(m4, . ~ . + chronic + depress + sensory + adl)   # sensitivity
+m1 <- lmer(recall ~ time + iso_between + iso_within_lag + (time | spid), data = panel)
+
+m2 <- update(m1, . ~ . - iso_between - iso_within_lag + lone_between + lone_within_lag)
+
+m3 <- update(m1, . ~ . + lone_between + lone_within_lag)
+
+m4 <- update(m3, . ~ . + age + sex + race + educ)
+
+m5 <- update(m4, . ~ . + chronic + depress + sensory + adl)   # sensitivity
 ```
 
 ## Next steps
@@ -217,9 +228,9 @@ library(lme4)
 - [ ] Reconcile the composite range (see TODO) and confirm `fl14noonetalk`
 - [ ] Decide primary vs. sensitivity measure (continuous 0–4 vs. ≥ 2; Pohl 0–6)
 - [ ] Decide with collaborators whether to include Round 15 (beta)
-- [ ] Harmonize variable names across Rounds 11–14 for the panel (initial panel in `load_rounds.R`)
+- [x] Harmonize variable names across Rounds 11–14 for the panel (`load_rounds.R`; missing codes cleaned)
 - [ ] Download the NHATS dementia classification file (not in the SP files) and fix the exclusion rule
-- [ ] Build the long person-round panel with lagged and within/between exposure terms
+- [x] Build the long person-round panel with lagged and within/between exposure terms (`build_constructs.R`)
 - [ ] Decide weighting and missing-data approach
 
 ## References
