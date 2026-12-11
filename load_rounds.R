@@ -39,10 +39,27 @@ read_round <- function(r) {
     mutate(round = as.integer(r), .after = spid)
 }
 
-panel <- map(names(sp_files), read_round) |>
+panel_raw <- map(names(sp_files), read_round) |>
   list_rbind() |>
   mutate(across(-c(spid, round), zap_labels))
 
-# Interviewed sample persons only (resid == 1 is "SP interviewed")
-# Check: 11=3085, 12=5512, 13=7519, 14=6488, 15=5782
-panel |> count(round, resid) |> filter(resid == 1)
+# Check (before filtering): interviewed counts should be
+# 11=3085, 12=5512, 13=7519, 14=6488, 15=5782
+panel_raw |> count(round, resid) |> filter(resid == 1)
+
+# Analysis-ready panel: one row per interviewed person-round, R11-15.
+#  - resid == 1 keeps interviewed SPs only (others are -1 inapplicable)
+#  - NHATS missing codes (-1/-2/-3/-7/-8/-9) -> NA. -2/-3 on recall = proxy,
+#    -7 = refused. All substantive values on these variables are >= 0.
+#  - noonetalk is a flag: 1 = yes, -1 = not flagged, so -1 -> 0 (not NA)
+#  - time = rounds since R11 (intercept = R11)
+#  - R15 is BETA: filter with round <= 14 for the primary analysis
+panel <- panel_raw |>
+  filter(resid == 1) |>
+  mutate(
+    across(c(lonely, hhsize, numconfidant, starts_with("pa_"),
+             wordimm, worddly),
+           ~ if_else(.x < 0, NA, .x)),
+    noonetalk = if_else(noonetalk == 1, 1, 0, missing = 0),
+    time = round - 11L
+  )
