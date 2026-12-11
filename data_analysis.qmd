@@ -1,0 +1,112 @@
+---
+title: "Data Analysis"
+format:
+  html:
+    toc: true
+---
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+
+library(tidyverse)
+library(lmerTest)
+
+# panel_c: interviewed person-rounds, R11-15, missing codes -> NA, with
+# isolation/loneliness constructs, lags, and between/within terms.
+source("build_constructs.R")
+
+# Primary window is R11-14 (R15 is beta).
+dat <- filter(panel_c, round <= 14)
+```
+
+## Model 0: recall over time (unconditional growth)
+
+`time` = rounds since R11, so the intercept is mean immediate recall at R11. Rows with a missing recall score (proxy/refused) are dropped by `lmer`.
+
+```{r}
+#| label: m0
+m0 <- lmer(wordimm ~ time + (time | spid), data = dat)
+summary(m0)
+```
+
+## Analytic sample for the exposure models
+
+Lagged exposure at *t − 1* predicting recall at *t*, so each person needs consecutive interviewed rounds. One **common sample** is used for M1–M3 so the models are comparable.
+
+```{r}
+#| label: sample
+exposure_vars <- c("iso_score_between", "iso_score_within_lag",
+                   "lonely_bin_between", "lonely_bin_within_lag")
+
+an <- dat |>
+  filter(!is.na(wordimm)) |>
+  drop_na(all_of(exposure_vars))
+
+tibble(
+  rows_R11_14      = nrow(dat),
+  rows_analytic    = nrow(an),
+  persons_analytic = n_distinct(an$spid)
+)
+count(an, spid) |> count(n, name = "persons")
+```
+
+## M1–M3: isolation and loneliness (lagged, within/between)
+
+- `*_between`: person's mean exposure over their observed rounds (between-person difference).
+- `*_within_lag`: exposure at *t − 1* minus the person's own mean (within-person change).
+
+Most people have only 1–3 analytic rows (lag requires consecutive interviews), so lme4's check that observations exceed random effects fails for `(time | spid)`. The slope is identified only from people with ≥ 2 rows; single-row people still inform the intercept. We relax the check and confirm below that results don't depend on it.
+
+```{r}
+#| label: m1-m3
+ctrl <- lmerControl(check.nobs.vs.nRE = "ignore")
+
+m1 <- lmer(wordimm ~ time + iso_score_between + iso_score_within_lag +
+             (time | spid), data = an, control = ctrl)
+
+m2 <- lmer(wordimm ~ time + lonely_bin_between + lonely_bin_within_lag +
+             (time | spid), data = an, control = ctrl)
+
+m3 <- lmer(wordimm ~ time + iso_score_between + iso_score_within_lag +
+             lonely_bin_between + lonely_bin_within_lag +
+             (time | spid), data = an, control = ctrl)
+
+summary(m1)
+summary(m2)
+summary(m3)
+```
+
+Compare on the common sample. `anova()` refits with ML because the fixed effects differ.
+
+```{r}
+#| label: compare
+anova(m1, m2, m3)
+```
+
+### Sensitivity: random intercept only, and people with ≥ 2 analytic rows
+
+```{r}
+#| label: sensitivity
+m3_ri <- lmer(wordimm ~ time + iso_score_between + iso_score_within_lag +
+                lonely_bin_between + lonely_bin_within_lag + (1 | spid),
+              data = an)
+
+an2 <- an |> group_by(spid) |> filter(n() >= 2) |> ungroup()
+m3_2p <- update(m3, data = an2)
+
+map_dfr(list(`M3 (slope)` = m3, `M3 random intercept` = m3_ri, `M3 persons >= 2 rows` = m3_2p),
+        ~ as_tibble(coef(summary(.x)), rownames = "term"), .id = "model") |>
+  filter(str_detect(term, "iso|lonely")) |>
+  select(model, term, Estimate, `Std. Error`) |>
+  mutate(across(where(is.numeric), ~ round(.x, 3)))
+```
+
+::: {.callout-note}
+## Reading these
+- Report the **coefficients** (b, SE), not F, and compare effects in their units. `iso_score` is per point (0–3); `lonely_bin` is lonely vs. not, so its between term spans 0–1.
+- The **between** coefficient asks whether people who are more isolated/lonely *on average* have lower recall. The **within_lag** coefficient asks whether, when a person is more isolated than *their own usual* at *t − 1*, their recall at *t* is lower.
+- `time` is the average per-round change; the slope SD (random effects) is how much people differ in that rate, not the SE.
+- M4 (demographics) and M5 (health/function) need variables not yet loaded into `panel`.
+:::
