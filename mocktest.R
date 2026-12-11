@@ -71,3 +71,16 @@ m3 |> summary()
 # Fixed Effect correlations are nearly all negative save for age_c and wave (.003)
 # higher scores go with lower age, and college = present participants
 
+
+
+mod <- 
+  lmer(
+  data = nhats, 
+  score ~ college + age_c +(wave | id)
+  )
+
+
+
+
+
+
